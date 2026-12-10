@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Browse Public Reports — The Lost &amp; Found Detective{% endblock %}
+
+{% block content %}
+<h1>Browse Public Reports</h1>
+<p class="lead">
+  Search and filter public lost and found reports. Private verification clues, contact details, and exact pickup locations are never shown here.
+</p>
+
+<form class="card" method="get" action="{{ url_for('reports_list') }}" style="margin-bottom: 1.5rem;">
+  <div class="filter-bar">
+    <div class="field">
+      <label for="filter_q">Keyword Search</label>
+      <input type="text" id="filter_q" name="q" value="{{ filters.q }}" placeholder="e.g., headphones, wallet, library">
+    </div>
+    <div class="field">
+      <label for="filter_type">Report Type</label>
+      <select id="filter_type" name="type">
+        <option value="">All (Lost &amp; Found)</option>
+        <option value="lost" {% if filters.type == 'lost' %}selected{% endif %}>Lost</option>
+        <option value="found" {% if filters.type == 'found' %}selected{% endif %}>Found</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter_category">Category</label>
+      <select id="filter_category" name="category">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter_location">Campus / Venue Area</label>
+      <select id="filter_location" name="location">
+        <option value="">All Areas</option>
+        {% for loc in locations %}
+          <option value="{{ loc }}" {% if filters.location == loc %}selected{% endif %}>{{ loc }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter_status">Lifecycle Status</label>
+      <select id="filter_status" name="status">
+        <option value="">All Statuses</option>
+        {% for st in lifecycle_statuses %}
+          <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter_date_from">Date From</label>
+      <input type="date" id="filter_date_from" name="date_from" value="{{ filters.date_from }}">
+    </div>
+    <div class="field">
+      <label for="filter_date_to">Date To</label>
+      <input type="date" id="filter_date_to" name="date_to" value="{{ filters.date_to }}">
+    </div>
+    <div class="filter-actions">
+      <button type="submit" class="btn btn-primary">Apply Filters</button>
+      <a class="btn btn-secondary" href="{{ url_for('reports_list') }}">Reset</a>
+    </div>
+  </div>
+</form>
+
+<p style="margin-bottom: 0.75rem; color: var(--text-muted);">
+  Showing <strong>{{ reports|length }}</strong> public report(s).
+</p>
+
+{% if reports %}
+  <div class="grid-2">
+    {% for r in reports %}
+      <article class="card">
+        <div class="badge-row">
+          <span class="badge {{ 'badge-lost' if r.report_type == 'lost' else 'badge-found' }}">
+            {% if r.report_type == 'lost' %}&#9650; LOST{% else %}&#10003; FOUND{% endif %}
+          </span>
+          <span class="badge badge-status">&#9679; {{ r.lifecycle_status }}</span>
+          <span style="font-size: 0.84rem; color: var(--text-muted);">{{ r.report_code }}</span>
+        </div>
+        <h2><a href="{{ url_for('report_detail', report_id=r.id) }}">{{ r.item_name }}</a></h2>
+        <p style="margin: 0.35rem 0;">{{ r.description }}</p>
+        <div class="meta-list">
+          <span><strong>Category:</strong> {{ r.category }}</span>
+          <span><strong>Area:</strong> {{ r.location }}</span>
+          <span><strong>Approx. Date:</strong> {{ r.event_at.replace('T', ' ') }}</span>
+        </div>
+        {% if r.handoff_summary %}
+          <p class="field-help" style="margin: 0.4rem 0 0;"><strong>Return Update:</strong> {{ r.handoff_summary }}</p>
+        {% endif %}
+        <div class="cta-row" style="margin-top: 0.8rem;">
+          <a class="btn btn-secondary btn-sm" href="{{ url_for('report_detail', report_id=r.id) }}">View Public Details</a>
+          {% if r.report_type == 'found' and r.lifecycle_status not in ('Returned', 'Closed') %}
+            <a class="btn btn-accent btn-sm" href="{{ url_for('verify_ownership', found_report_id=r.id) }}">Claim / Verify Ownership</a>
+          {% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card" role="status">
+    <h2>No Reports Match Your Filters</h2>
+    <p>Try clearing some filters or broadening your search terms. If your item isn't listed yet, you can submit a new report below.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="{{ url_for('report_lost') }}">Report a Lost Item</a>
+      <a class="btn btn-accent" href="{{ url_for('report_found') }}">Report a Found Item</a>
+      <a class="btn btn-secondary" href="{{ url_for('reports_list') }}">Clear Filters</a>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

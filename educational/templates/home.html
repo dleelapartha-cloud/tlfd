@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Home — The Lost &amp; Found Detective{% endblock %}
+
+{% block content %}
+<section class="hero" aria-labelledby="hero-heading">
+  <h1 id="hero-heading">The Lost &amp; Found Detective</h1>
+  <p class="lead">
+    A privacy-first lost-and-found platform for campuses, schools, and public venues. Report lost or found items in one place, inspect explainable match leads, and verify ownership privately before any return is coordinated.
+  </p>
+  <div class="cta-row">
+    <a class="btn btn-primary" href="{{ url_for('report_lost') }}">I lost something</a>
+    <a class="btn btn-accent" href="{{ url_for('report_found') }}">I found something</a>
+    <a class="btn btn-secondary" href="{{ url_for('matches_view') }}">Review possible matches</a>
+  </div>
+</section>
+
+<section aria-labelledby="metrics-heading">
+  <h2 id="metrics-heading">Recovery Snapshot</h2>
+  <div class="grid-3">
+    <div class="card">
+      <div class="metric-value">{{ metrics.open_reports }}</div>
+      <div class="metric-label">Open or active reports</div>
+    </div>
+    <div class="card">
+      <div class="metric-value">{{ metrics.possible_matches }}</div>
+      <div class="metric-label">Possible match leads awaiting verification</div>
+    </div>
+    <div class="card">
+      <div class="metric-value">{{ metrics.returned_items }}</div>
+      <div class="metric-label">Items safely returned</div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="how-heading" style="margin-bottom: 1.5rem;">
+  <h2 id="how-heading">How It Works</h2>
+  <div class="grid-4">
+    <article class="card">
+      <h3>1. Report Intake</h3>
+      <p>Reporters share only helpful public details. Finders keep at least one distinctive clue private.</p>
+    </article>
+    <article class="card">
+      <h3>2. Match Finder</h3>
+      <p>Local deterministic scoring compares category, title, keywords, date/time, and campus zone—never claiming AI verification.</p>
+    </article>
+    <article class="card">
+      <h3>3. Private Verification</h3>
+      <p>Claimants answer the finder's hidden security question without ever seeing the expected answer.</p>
+    </article>
+    <article class="card">
+      <h3>4. Moderator Handoff</h3>
+      <p>A moderator reviews the evidence, approves ownership, and coordinates a safe, privacy-preserving return.</p>
+    </article>
+  </div>
+</section>
+
+<section aria-labelledby="recent-heading">
+  <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;">
+    <h2 id="recent-heading" style="margin: 0;">Recent Public Reports</h2>
+    <a href="{{ url_for('reports_list') }}">Browse all reports &rarr;</a>
+  </div>
+  <div class="grid-2">
+    {% for r in recent_reports %}
+      <article class="card">
+        <div class="badge-row">
+          <span class="badge {{ 'badge-lost' if r.report_type == 'lost' else 'badge-found' }}">
+            {{ 'LOST' if r.report_type == 'lost' else 'FOUND' }}
+          </span>
+          <span class="badge badge-status">&#9679; {{ r.lifecycle_status }}</span>
+          <span style="font-size: 0.82rem; color: var(--text-muted);">{{ r.report_code }}</span>
+        </div>
+        <h3><a href="{{ url_for('report_detail', report_id=r.id) }}">{{ r.item_name }}</a></h3>
+        <p style="margin: 0.35rem 0;">{{ r.description }}</p>
+        <div class="meta-list">
+          <span><strong>Category:</strong> {{ r.category }}</span>
+          <span><strong>Area:</strong> {{ r.location }}</span>
+          <span><strong>When:</strong> {{ r.event_at.replace('T', ' ') }}</span>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
+

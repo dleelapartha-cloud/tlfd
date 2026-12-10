@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}Moderator Review — The Lost &amp; Found Detective{% endblock %}
+
+{% block content %}
+<h1>Moderator Review</h1>
+
+{% if not authorized_demo %}
+  <div class="card form-card">
+    <div class="alert alert-warning" style="margin-bottom: 1rem;">
+      <strong>Moderator View Required:</strong> You are currently browsing as <strong>{{ role_labels[demo_role] }}</strong>. Private verification answers, claimant contacts, and internal moderator notes are hidden until you switch to the Moderator view.
+    </div>
+    <p>
+      Switch to the Moderator view to review claims, inspect private verification clues, and coordinate safe returns:
+    </p>
+    <form method="post" action="{{ url_for('switch_demo_role') }}">
+      <input type="hidden" name="role" value="moderator">
+      <input type="hidden" name="next" value="{{ url_for('moderator_dashboard') }}">
+      <button type="submit" class="btn btn-primary">Switch to Moderator View</button>
+    </form>
+  </div>
+{% else %}
+  <div class="alert alert-info" style="margin-bottom: 1.25rem;">
+    <strong>Moderator Workflow:</strong> Keep expected answers, personal contacts, and internal notes strictly out of public channels.
+  </div>
+
+  <section aria-labelledby="claims-heading" style="margin-bottom: 2rem;">
+    <h2 id="claims-heading">Private Verification Claims ({{ claims|length }})</h2>
+    {% if claims %}
+      <div class="form-grid">
+        {% for item in claims %}
+          {% set c = item.claim %}
+          <article class="card">
+            <div class="badge-row">
+              <span class="badge {{ 'badge-found' if c.decision == 'approved' else ('badge-lost' if c.decision == 'rejected' else 'badge-medium') }}">
+                Claim #{{ c.id }} — {{ c.decision|upper }}
+              </span>
+              <span class="badge badge-status">{{ item.found_report.report_code }}: {{ item.found_report.item_name }}</span>
+              <span class="badge badge-status">Report Status: {{ item.found_report.lifecycle_status }}</span>
+            </div>
+
+            {% if item.match_info %}
+              <p style="margin: 0.35rem 0;">
+                <strong>Linked Match:</strong> {{ item.match_info.confidence }} ({{ item.match_info.score }}/100)
+                {% if item.match_info.lost_report %}
+                  with {{ item.match_info.lost_report.report_code }} ({{ item.match_info.lost_report.item_name }})
+                {% endif %}
+                — {{ item.match_info.explanation }}
+              </p>
+            {% endif %}
+
+            <div class="grid-2" style="margin: 0.75rem 0;">
+              <div class="private-box" style="margin: 0;">
+                <h3 style="margin-top: 0;">Finder's Expected Answers (Private)</h3>
+                <ul class="reasons-list">
+                  {% for eq in item.expected_qs %}
+                    <li><strong>Q:</strong> {{ eq.question }}<br><strong>Expected:</strong> {{ eq.expected_answer }}</li>
+                  {% endfor %}
+                </ul>
+                <p style="margin: 0.4rem 0 0; font-size: 0.9rem;">
+                  <strong>Private Finder / Desk Contact:</strong> {{ item.found_report.private_contact }}
+                </p>
+              </div>
+
+              <div class="private-box" style="margin: 0;">
+                <h3 style="margin-top: 0;">Claimant's Submitted Answers (Private)</h3>
+                <ul class="reasons-list">
+                  {% for ca in item.claimant_answers %}
+                    <li><strong>Q:</strong> {{ ca.question }}<br><strong>Claimant Answer:</strong> {{ ca.answer }}</li>
+                  {% endfor %}
+                </ul>
+                <p style="margin: 0.4rem 0 0; font-size: 0.9rem;">
+                  <strong>Private Claimant Contact:</strong> {{ c.claimant_contact }}
+                </p>
+                {% if c.claimant_note %}
+                  <p style="margin: 0.35rem 0 0; font-size: 0.9rem;"><strong>Claimant Note:</strong> {{ c.claimant_note }}</p>
+                {% endif %}
+              </div>
+            </div>
+
+            <form class="form-grid" method="post" action="{{ url_for('moderator_decide_claim', claim_id=c.id) }}">
+              <div class="grid-2">
+                <div class="field">
+                  <label for="mod_note_{{ c.id }}">Internal Moderator Note (Hidden from Public)</label>
+                  <input
+                    type="text"
+                    id="mod_note_{{ c.id }}"
+                    name="moderator_note"
+                    maxlength="400"
+                    value="{{ c.moderator_note }}"
+                    placeholder="Private review rationale..."
+                  >
+                </div>
+                <div class="field">
+                  <label for="handoff_note_{{ c.id }}">Generic Public Handoff Note (No Personal Info)</label>
+                  <input
+                    type="text"
+                    id="handoff_note_{{ c.id }}"
+                    name="public_handoff_note"
+                    maxlength="200"
+                    value="{{ item.found_report.public_handoff_note }}"
+                    placeholder="e.g., Ready for pickup at campus lost-and-found desk."
+                  >
+                </div>
+              </div>
+              <div class="cta-row" style="margin-top: 0;">
+                <button type="submit" name="action" value="approve" class="btn btn-primary btn-sm">Approve (Ready for Handoff)</button>
+                <button type="submit" name="action" value="mark_returned" class="btn btn-accent btn-sm">Mark Returned</button>
+                <button type="submit" name="action" value="needs_info" class="btn btn-secondary btn-sm">Request More Info</button>
+                <button type="submit" name="action" value="reject" class="btn btn-danger btn-sm">Reject Claim</button>
+              </div>
+            </form>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card"><p style="margin: 0;">No claims submitted yet.</p></div>
+    {% endif %}
+  </section>
+
+  <section aria-labelledby="flags-heading" style="margin-bottom: 2rem;">
+    <h2 id="flags-heading">Removal &amp; Privacy Moderation Requests ({{ flags|length }})</h2>
+    {% if flags %}
+      <div class="card table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Report</th>
+              <th>Reason</th>
+              <th>Status</th>
+              <th>Moderator Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in flags %}
+              <tr>
+                <td>
+                  <a href="{{ url_for('report_detail', report_id=f.report_id) }}">{{ f.report_code }}</a><br>
+                  {{ f.item_name }}
+                </td>
+                <td>{{ f.reason }}</td>
+                <td><strong>{{ f.status }}</strong>{% if f.moderator_note %}<br><small>{{ f.moderator_note }}</small>{% endif %}</td>
+                <td>
+                  <form method="post" action="{{ url_for('moderator_resolve_flag', flag_id=f.id) }}" class="form-grid" style="gap: 0.4rem;">
+                    <label for="flag_note_{{ f.id }}" style="font-size: 0.82rem;">Moderator Note</label>
+                    <input type="text" id="flag_note_{{ f.id }}" name="moderator_note" value="{{ f.moderator_note }}" placeholder="Internal note...">
+                    <div style="display: flex; gap: 0.35rem; flex-wrap: wrap;">
+                      <button type="submit" name="action" value="resolved" class="btn btn-secondary btn-sm">Resolve</button>
+                      <button type="submit" name="action" value="close_report" class="btn btn-danger btn-sm">Close Report</button>
+                      <button type="submit" name="action" value="dismissed" class="btn btn-secondary btn-sm">Dismiss</button>
+                    </div>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="card"><p style="margin: 0;">No moderation requests in queue.</p></div>
+    {% endif %}
+  </section>
+
+  <section aria-labelledby="reports-mod-heading">
+    <h2 id="reports-mod-heading">All Reports &amp; Lifecycle Status Controls ({{ reports|length }})</h2>
+    <div class="card table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Code &amp; Item</th>
+            <th>Private Contact</th>
+            <th>Status &amp; Notes Update</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in reports %}
+            <tr>
+              <td>
+                <strong>{{ r.report_code }}</strong> ({{ r.report_type|upper }})<br>
+                <a href="{{ url_for('report_detail', report_id=r.id) }}">{{ r.item_name }}</a><br>
+                <small>{{ r.category }} &bull; {{ r.location }}</small>
+              </td>
+              <td>{{ r.private_contact or 'None provided' }}</td>
+              <td>
+                <form method="post" action="{{ url_for('moderator_update_report', report_id=r.id) }}" class="form-grid" style="gap: 0.4rem;">
+                  <div class="grid-2" style="gap: 0.4rem;">
+                    <div>
+                      <label for="status_{{ r.id }}" style="font-size: 0.82rem;">Lifecycle Status</label>
+                      <select id="status_{{ r.id }}" name="lifecycle_status">
+                        {% for st in lifecycle_statuses %}
+                          <option value="{{ st }}" {% if r.lifecycle_status == st %}selected{% endif %}>{{ st }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div>
+                      <label for="pub_handoff_{{ r.id }}" style="font-size: 0.82rem;">Public Handoff Note</label>
+                      <input type="text" id="pub_handoff_{{ r.id }}" name="public_handoff_note" value="{{ r.public_handoff_note }}" placeholder="Generic pickup message">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="int_note_{{ r.id }}" style="font-size: 0.82rem;">Internal Moderator Note (Private)</label>
+                    <input type="text" id="int_note_{{ r.id }}" name="internal_moderator_note" value="{{ r.internal_moderator_note }}" placeholder="Hidden internal note">
+                  </div>
+                  <div>
+                    <button type="submit" class="btn btn-primary btn-sm">Update Report</button>
+                  </div>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}I Found Something — The Lost &amp; Found Detective{% endblock %}
+
+{% block content %}
+<div class="card form-card">
+  <h1>Report a Found Item</h1>
+  <p class="lead">
+    Help return an item safely by keeping at least one distinctive ownership clue private. Do not reveal serial numbers, exact card names, stickers, or pocket contents in the public description.
+  </p>
+
+  <div class="alert alert-warning" style="margin-bottom: 1rem;">
+    <strong>Privacy Tip:</strong> Describe the item generally in public (e.g., "Black backpack"), and save specific clues (e.g., "What enamel pin is on the front strap?") for the private verification questions below.
+  </div>
+
+  <form class="form-grid" method="post" action="{{ url_for('report_found') }}" enctype="multipart/form-data" novalidate>
+    <div class="field">
+      <label for="item_name">Item Name or General Label <span aria-hidden="true">*</span></label>
+      <input
+        type="text"
+        id="item_name"
+        name="item_name"
+        required
+        maxlength="120"
+        value="{{ form_data.item_name }}"
+        placeholder="e.g., Black Wireless Headphones"
+        aria-invalid="{{ 'true' if errors.get('item_name') else 'false' }}"
+        {% if errors.get('item_name') %}aria-describedby="item_name_err"{% endif %}
+      >
+      {% if errors.get('item_name') %}
+        <span id="item_name_err" class="field-error" role="alert">{{ errors.item_name }}</span>
+      {% endif %}
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="category">Category <span aria-hidden="true">*</span></label>
+        <select
+          id="category"
+          name="category"
+          required
+          aria-invalid="{{ 'true' if errors.get('category') else 'false' }}"
+          {% if errors.get('category') %}aria-describedby="category_err"{% endif %}
+        >
+          <option value="">Select a category...</option>
+          {% for cat in categories %}
+            <option value="{{ cat }}" {% if form_data.category == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+        {% if errors.get('category') %}
+          <span id="category_err" class="field-error" role="alert">{{ errors.category }}</span>
+        {% endif %}
+      </div>
+
+      <div class="field">
+        <label for="location">Campus or Venue Area Found <span aria-hidden="true">*</span></label>
+        <select
+          id="location"
+          name="location"
+          required
+          aria-invalid="{{ 'true' if errors.get('location') else 'false' }}"
+          {% if errors.get('location') %}aria-describedby="location_err"{% endif %}
+        >
+          <option value="">Select an area...</option>
+          {% for loc in locations %}
+            <option value="{{ loc }}" {% if form_data.location == loc %}selected{% endif %}>{{ loc }}</option>
+          {% endfor %}
+        </select>
+        {% if errors.get('location') %}
+          <span id="location_err" class="field-error" role="alert">{{ errors.location }}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="event_at">Approximate Date &amp; Time Found <span aria-hidden="true">*</span></label>
+      <input
+        type="datetime-local"
+        id="event_at"
+        name="event_at"
+        required
+        value="{{ form_data.event_at }}"
+        aria-invalid="{{ 'true' if errors.get('event_at') else 'false' }}"
+        {% if errors.get('event_at') %}aria-describedby="event_at_err"{% endif %}
+      >
+      {% if errors.get('event_at') %}
+        <span id="event_at_err" class="field-error" role="alert">{{ errors.event_at }}</span>
+      {% endif %}
+    </div>
+
+    <div class="field">
+      <label for="description">Public Description (Without Private Clues) <span aria-hidden="true">*</span></label>
+      <textarea
+        id="description"
+        name="description"
+        rows="4"
+        required
+        maxlength="800"
+        placeholder="e.g., Found black over-ear wireless headphones with carrying pouch near quiet study desks. Distinctive details kept private."
+        aria-invalid="{{ 'true' if errors.get('description') else 'false' }}"
+        {% if errors.get('description') %}aria-describedby="description_err"{% endif %}
+      >{{ form_data.description }}</textarea>
+      {% if errors.get('description') %}
+        <span id="description_err" class="field-error" role="alert">{{ errors.description }}</span>
+      {% endif %}
+    </div>
+
+    <div class="field">
+      <label for="image">Optional Photo (Avoid showing private stickers/IDs; max 2 MB)</label>
+      <input type="file" id="image" name="image" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+      <span id="image-client-feedback" class="field-help" aria-live="polite"></span>
+      {% if errors.get('image') %}
+        <span class="field-error" role="alert">{{ errors.image }}</span>
+      {% endif %}
+    </div>
+
+    <fieldset>
+      <legend>Private Ownership Verification Clues (Required)</legend>
+      <p class="field-help" style="margin-top: 0;">
+        Claimants will see the question(s) during verification, but expected answers stay strictly hidden in server storage for moderator review.
+      </p>
+      {% if errors.get('verification_qa') %}
+        <p class="field-error" role="alert">{{ errors.verification_qa }}</p>
+      {% endif %}
+      <div id="qa-container">
+        {% set q_list = form_data.questions %}
+        {% set a_list = form_data.expected_answers %}
+        {% for idx in range(q_list|length) %}
+          <div class="qa-pair">
+            <div class="field">
+              <label for="question_{{ idx + 1 }}">Private Verification Question #{{ idx + 1 }}</label>
+              <input
+                type="text"
+                id="question_{{ idx + 1 }}"
+                name="question"
+                maxlength="200"
+                value="{{ q_list[idx] }}"
+                placeholder="e.g., What sticker is inside the headphone pouch?"
+              >
+            </div>
+            <div class="field">
+              <label for="expected_answer_{{ idx + 1 }}">Expected Answer #{{ idx + 1 }} (kept private)</label>
+              <input
+                type="text"
+                id="expected_answer_{{ idx + 1 }}"
+                name="expected_answer"
+                maxlength="200"
+                value="{{ a_list[idx] if idx < a_list|length else '' }}"
+                placeholder="e.g., Small silver owl sticker"
+              >
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+      <button type="button" id="add-qa-btn" class="btn btn-secondary btn-sm">+ Add another verification question</button>
+    </fieldset>
+
+    <div class="field">
+      <label for="private_contact">Private Finder Contact or Handoff Desk Details <span aria-hidden="true">*</span></label>
+      <input
+        type="text"
+        id="private_contact"
+        name="private_contact"
+        required
+        maxlength="200"
+        value="{{ form_data.private_contact }}"
+        placeholder="e.g., Dropped off at Main Library Circulation Desk or finder.demo@campus-example.edu"
+        aria-invalid="{{ 'true' if errors.get('private_contact') else 'false' }}"
+        aria-describedby="contact_help {% if errors.get('private_contact') %}contact_err{% endif %}"
+      >
+      <span id="contact_help" class="field-help">Strictly private—only shown to moderators coordinating a verified return.</span>
+      {% if errors.get('private_contact') %}
+        <span id="contact_err" class="field-error" role="alert">{{ errors.private_contact }}</span>
+      {% endif %}
+    </div>
+
+    <div class="cta-row">
+      <button type="submit" class="btn btn-accent">Submit Found Report</button>
+      <a class="btn btn-secondary" href="{{ url_for('home') }}">Cancel &amp; Back</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+

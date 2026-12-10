@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Private Ownership Verification — The Lost &amp; Found Detective{% endblock %}
+
+{% block content %}
+<div class="card form-card">
+  <h1>Private Ownership Verification</h1>
+  <p class="lead">
+    Answer the finder's hidden verification question(s) below. Expected answers are stored strictly server-side and are never shown in this browser view.
+  </p>
+
+  <div class="private-box">
+    <div class="badge-row">
+      <span class="badge badge-found">&#10003; FOUND ({{ item.report_code }})</span>
+      <span class="badge badge-status">&#9679; {{ item.lifecycle_status }}</span>
+    </div>
+    <h2 style="margin-bottom: 0.35rem;">{{ item.item_name }}</h2>
+    <p style="margin: 0.25rem 0;">{{ item.description }}</p>
+    <div class="meta-list">
+      <span><strong>Category:</strong> {{ item.category }}</span>
+      <span><strong>Area:</strong> {{ item.location }}</span>
+      <span><strong>Approx. Date:</strong> {{ item.event_at.replace('T', ' ') }}</span>
+    </div>
+  </div>
+
+  {% if submitted_claim %}
+    <div class="alert alert-success" role="status">
+      <h2 style="margin-top: 0; font-size: 1.15rem;">Verification Submitted for Moderator Review</h2>
+      <p style="margin-bottom: 0.5rem;">
+        Thank you! Your answers have been recorded privately and routed to the moderator queue (<strong>Awaiting moderator review</strong>). Submitting answers does not automatically confirm ownership—a moderator compares your answers against the finder's private clues before coordinating a safe return.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary btn-sm" href="{{ url_for('report_detail', report_id=item.id) }}">Back to Report</a>
+        <a class="btn btn-secondary btn-sm" href="{{ url_for('matches_view') }}">View Matches</a>
+      </div>
+    </div>
+  {% elif item.verification_questions %}
+    <form class="form-grid" method="post" action="{{ url_for('verify_ownership', found_report_id=item.id) }}" novalidate>
+      {% if match_id %}
+        <input type="hidden" name="match_id" value="{{ match_id }}">
+      {% endif %}
+
+      <fieldset>
+        <legend>Finder's Private Verification Questions</legend>
+        {% if errors.get('answers') %}
+          <p class="field-error" role="alert">{{ errors.answers }}</p>
+        {% endif %}
+        <div class="form-grid">
+          {% for q in item.verification_questions %}
+            <div class="field">
+              <label for="answer_{{ loop.index }}">{{ loop.index }}. {{ q.question }} <span aria-hidden="true">*</span></label>
+              <input
+                type="text"
+                id="answer_{{ loop.index }}"
+                name="answer"
+                required
+                maxlength="240"
+                value="{{ form_values.answers[loop.index0] if loop.index0 < form_values.answers|length else '' }}"
+                placeholder="Enter your private answer..."
+              >
+            </div>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <label for="claimant_contact">Private Contact Method <span aria-hidden="true">*</span></label>
+        <input
+          type="text"
+          id="claimant_contact"
+          name="claimant_contact"
+          required
+          maxlength="160"
+          value="{{ form_values.claimant_contact }}"
+          placeholder="e.g., sam.claimant@campus-example.edu"
+          aria-invalid="{{ 'true' if errors.get('claimant_contact') else 'false' }}"
+          {% if errors.get('claimant_contact') %}aria-describedby="claimant_contact_err"{% endif %}
+        >
+        <span class="field-help">Kept private; used only by the moderator to coordinate a safe pickup if approved.</span>
+        {% if errors.get('claimant_contact') %}
+          <span id="claimant_contact_err" class="field-error" role="alert">{{ errors.claimant_contact }}</span>
+        {% endif %}
+      </div>
+
+      <div class="field">
+        <label for="claimant_note">Optional Additional Ownership Context (Private)</label>
+        <textarea
+          id="claimant_note"
+          name="claimant_note"
+          rows="3"
+          maxlength="400"
+          placeholder="Optional details about where or when you last used the item."
+        >{{ form_values.claimant_note }}</textarea>
+      </div>
+
+      <div class="cta-row">
+        <button type="submit" class="btn btn-accent">Submit Verification for Moderator Review</button>
+        <a class="btn btn-secondary" href="{{ url_for('report_detail', report_id=item.id) }}">Cancel</a>
+      </div>
+    </form>
+  {% else %}
+    <div class="alert alert-warning">
+      This found report does not have private verification questions configured. Please contact a moderator.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+

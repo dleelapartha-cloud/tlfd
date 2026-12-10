@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Lost and Found Detective</title>
+  <desc id="desc">A friendly detective magnifying glass highlights a lost blue backpack among campus belongings.</desc>
+  <defs>
+    <linearGradient id="bg" x1="94" y1="44" x2="1090" y2="725" gradientUnits="userSpaceOnUse"><stop stop-color="#14223A"/><stop offset="1" stop-color="#24466B"/></linearGradient>
+    <linearGradient id="lens" x1="565" y1="185" x2="870" y2="493" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF9E8"/><stop offset="1" stop-color="#E8F2FF"/></linearGradient>
+    <linearGradient id="bag" x1="355" y1="335" x2="651" y2="645" gradientUnits="userSpaceOnUse"><stop stop-color="#3C78B7"/><stop offset="1" stop-color="#214F82"/></linearGradient>
+    <filter id="shadow" x="0" y="0" width="1200" height="760" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#081426" flood-opacity=".28"/></filter>
+    <filter id="glow" x="430" y="90" width="585" height="585" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="28"/></filter>
+  </defs>
+  <rect width="1200" height="760" rx="38" fill="url(#bg)"/>
+  <circle cx="1020" cy="100" r="180" fill="#294C70" opacity=".34"/>
+  <circle cx="130" cy="690" r="230" fill="#1D385A" opacity=".45"/>
+  <path d="M0 585C174 532 315 604 479 578c205-33 384-105 721-31v213H0V585Z" fill="#193454" opacity=".58"/>
+  <g opacity=".19" stroke="#D6E6F7" stroke-width="3"><path d="M120 212h238M842 625h220M887 210h123M176 315h112"/><path d="M236 164v96M968 567v83M1071 171v63"/></g>
+  <g filter="url(#shadow)">
+    <!-- notebook -->
+    <g transform="rotate(-9 250 548)"><rect x="145" y="436" width="208" height="170" rx="20" fill="#F4C66A"/><rect x="161" y="451" width="177" height="137" rx="12" fill="#FFF7E5"/><path d="M184 483h125M184 512h104M184 541h117" stroke="#D4DCE5" stroke-width="7" stroke-linecap="round"/><rect x="143" y="436" width="25" height="170" rx="12" fill="#E5A83C"/></g>
+    <!-- bottle -->
+    <g transform="rotate(10 906 526)"><rect x="859" y="405" width="104" height="195" rx="35" fill="#A8D9D2"/><rect x="883" y="382" width="56" height="42" rx="12" fill="#D6ECE8"/><rect x="880" y="478" width="62" height="18" rx="9" fill="#7ABAB4" opacity=".8"/><path d="M884 439v24" stroke="white" stroke-opacity=".65" stroke-width="8" stroke-linecap="round"/></g>
+    <!-- backpack -->
+    <path d="M390 354c0-45 36-81 81-81h91c45 0 81 36 81 81v213c0 45-36 81-81 81h-91c-45 0-81-36-81-81V354Z" fill="url(#bag)"/>
+    <path d="M443 300c0-48 35-83 78-83s78 35 78 83" stroke="#6FA1D1" stroke-width="22" stroke-linecap="round"/>
+    <path d="M392 397c-40 6-66 39-66 80v93c0 34 22 62 54 70l22 5" stroke="#183D68" stroke-width="18" stroke-linecap="round"/>
+    <path d="M642 397c40 6 66 39 66 80v93c0 34-22 62-54 70l-22 5" stroke="#183D68" stroke-width="18" stroke-linecap="round"/>
+    <rect x="432" y="442" width="179" height="138" rx="30" fill="#2C639B" stroke="#6295C4" stroke-width="5"/>
+    <path d="M463 467h117v27c0 20-16 36-36 36h-45c-20 0-36-16-36-36v-27Z" fill="#3976B1"/>
+    <path d="M521 530v32" stroke="#EFC36A" stroke-width="7" stroke-linecap="round"/>
+    <!-- magnifier -->
+    <circle cx="764" cy="331" r="184" fill="#F1B847" opacity=".22" filter="url(#glow)"/>
+    <path d="m858 462 138 138" stroke="#EAB34B" stroke-width="51" stroke-linecap="round"/>
+    <path d="m858 462 138 138" stroke="#FFD16F" stroke-width="23" stroke-linecap="round"/>
+    <circle cx="744" cy="317" r="151" fill="#EAB34B"/>
+    <circle cx="744" cy="317" r="125" fill="url(#lens)" stroke="#FFF1CE" stroke-width="9"/>
+    <path d="M665 263c22-33 56-52 94-54" stroke="white" stroke-opacity=".86" stroke-width="13" stroke-linecap="round"/>
+    <circle cx="742" cy="318" r="49" fill="#F4C86E" opacity=".32"/>
+    <path d="M715 320l19 19 39-45" stroke="#2F6D67" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- small sparkle marks -->
+  <path d="M1009 298v31m-15-15h31M267 319v22m-11-11h22" stroke="#F6C967" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="1032" cy="411" r="7" fill="#F6C967"/><circle cx="231" cy="373" r="6" fill="#A8D9D2"/>
+</svg>

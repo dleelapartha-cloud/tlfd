@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}{{ report.item_name }} ({{ report.report_code }}) — The Lost &amp; Found Detective{% endblock %}
+
+{% block content %}
+<p style="margin-top: 0;"><a href="{{ url_for('reports_list') }}">&larr; Back to public reports</a></p>
+
+<article class="card" style="margin-bottom: 1.5rem;">
+  <div class="badge-row">
+    <span class="badge {{ 'badge-lost' if report.report_type == 'lost' else 'badge-found' }}">
+      {% if report.report_type == 'lost' %}&#9650; LOST{% else %}&#10003; FOUND{% endif %}
+    </span>
+    <span class="badge badge-status">&#9679; {{ report.lifecycle_status }}</span>
+    <span style="font-size: 0.9rem; color: var(--text-muted);">{{ report.report_code }}</span>
+  </div>
+  <h1>{{ report.item_name }}</h1>
+  <p>{{ report.description }}</p>
+
+  <div class="meta-list">
+    <span><strong>Category:</strong> {{ report.category }}</span>
+    <span><strong>Area:</strong> {{ report.location }}</span>
+    <span><strong>Approx. Date &amp; Time:</strong> {{ report.event_at.replace('T', ' ') }}</span>
+    <span><strong>Submitted:</strong> {{ report.created_at }}</span>
+  </div>
+
+  {% if report.image_path %}
+    <div>
+      <img
+        class="report-thumb"
+        src="{{ url_for('uploaded_file', filename=report.image_path) }}"
+        alt="Uploaded photo of {{ report.item_name }}"
+      >
+    </div>
+  {% endif %}
+
+  {% if report.handoff_summary %}
+    <div class="alert alert-info" style="margin-top: 1rem;">
+      <strong>Moderated Return Coordination:</strong> {{ report.handoff_summary }}
+    </div>
+  {% endif %}
+
+  {% if report.report_type == 'found' and has_questions and report.lifecycle_status not in ('Returned', 'Closed') %}
+    <div class="cta-row">
+      <a class="btn btn-accent" href="{{ url_for('verify_ownership', found_report_id=report.id) }}">
+        Start Private Ownership Verification
+      </a>
+    </div>
+  {% endif %}
+</article>
+
+<section class="card" aria-labelledby="location-map-heading" style="margin-bottom: 1.5rem;">
+  <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem;">
+    <h2 id="location-map-heading">Reported Campus Location Map</h2>
+    <a href="http://127.0.0.1:5051/">Open full campus map &rarr;</a>
+  </div>
+  <p class="field-help" style="margin-top: 0;">
+    Showing public area for <strong>{{ report.report_code }}</strong> ({{ report.location }}){% if matches %} and any suggested match locations{% endif %}.
+  </p>
+  <div class="table-wrap">
+    <svg
+      viewBox="0 0 800 460"
+      role="img"
+      aria-label="Map highlighting {{ report.location }} for {{ report.item_name }}"
+      style="width: 100%; max-width: 720px; height: auto; display: block; border-radius: 10px; border: 1px solid var(--border); background: #f8fafc;"
+    >
+      <rect x="0" y="0" width="800" height="460" fill="#f1f5f9" />
+      {% for zone_name, coords in zone_coords.items() %}
+        <g opacity="{{ '1' if zone_name == report.location else '0.55' }}">
+          <rect
+            x="{{ coords[0] - 54 }}"
+            y="{{ coords[1] - 22 }}"
+            width="108"
+            height="44"
+            rx="10"
+            fill="{{ '#eff6ff' if zone_name == report.location else '#ffffff' }}"
+            stroke="{{ '#2563eb' if zone_name == report.location else '#94a3b8' }}"
+            stroke-width="{{ '2.5' if zone_name == report.location else '1.5' }}"
+          />
+          <text x="{{ coords[0] }}" y="{{ coords[1] + 4 }}" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">{{ zone_name }}</text>
+        </g>
+      {% endfor %}
+      {% for pin in map_pins %}
+        <a href="{{ url_for('report_detail', report_id=pin.id) }}">
+          <g>
+            {% if pin.report_type == 'lost' %}
+              <circle cx="{{ pin.x }}" cy="{{ pin.y }}" r="13" fill="#dc2626" stroke="#ffffff" stroke-width="2" />
+              <text x="{{ pin.x }}" y="{{ pin.y + 4 }}" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">&#9650;</text>
+            {% else %}
+              <circle cx="{{ pin.x }}" cy="{{ pin.y }}" r="13" fill="#059669" stroke="#ffffff" stroke-width="2" />
+              <text x="{{ pin.x }}" y="{{ pin.y + 4 }}" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">&#10003;</text>
+            {% endif %}
+            <title>{{ pin.report_code }} ({{ pin.report_type|upper }}): {{ pin.item_name }} — {{ pin.location }}</title>
+          </g>
+        </a>
+      {% endfor %}
+    </svg>
+  </div>
+</section>
+
+<section aria-labelledby="report-matches-heading" style="margin-bottom: 1.5rem;">
+  <h2 id="report-matches-heading">Possible Match Leads</h2>
+  {% if matches %}
+    <div class="alert alert-info" style="margin-bottom: 1rem;">
+      Suggested matches are deterministic leads only—never proof of ownership. Private verification and moderator approval are always required.
+    </div>
+    <div class="grid-2">
+      {% for m in matches %}
+        {% set other = m.found_report if report.report_type == 'lost' else m.lost_report %}
+        <article class="card">
+          <div class="badge-row">
+            <span class="badge badge-{{ m.confidence|lower }}">
+              {% if m.confidence == 'High' %}&#9733;{% elif m.confidence == 'Medium' %}&#9670;{% else %}&#9675;{% endif %}
+              {{ m.confidence }} Confidence ({{ m.score }}/100)
+            </span>
+            <span class="badge badge-status">
+              {{ 'Verified by Moderator' if m.is_verified_ownership else 'Suggested Match Only' }}
+            </span>
+          </div>
+          <h3>
+            <a href="{{ url_for('report_detail', report_id=other.id) }}">
+              {{ other.report_code }}: {{ other.item_name }}
+            </a>
+          </h3>
+          <p>{{ m.explanation }}</p>
+          <ul class="reasons-list">
+            {% for reason in m.reasons %}
+              <li><strong>{{ reason.factor }}:</strong> {{ reason.detail }}</li>
+            {% endfor %}
+          </ul>
+          {% if m.found_report.lifecycle_status not in ('Returned', 'Closed') %}
+            <div class="cta-row">
+              <a class="btn btn-accent btn-sm" href="{{ url_for('verify_ownership', found_report_id=m.found_report.id, match_id=m.id) }}">
+                Verify Ownership for Found Item
+              </a>
+            </div>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card">
+      <p style="margin: 0;">No plausible match leads exist yet for this report. It remains saved and will be checked automatically against new submissions.</p>
+    </div>
+  {% endif %}
+</section>
+
+<section class="card" aria-labelledby="flag-heading">
+  <h2 id="flag-heading">Request Report Removal or Privacy Moderation</h2>
+  <p class="field-help" style="margin-top: 0;">
+    Spot sensitive personal info or need a report closed? Send a moderation request to the review queue.
+  </p>
+  <form class="form-grid" method="post" action="{{ url_for('flag_report', report_id=report.id) }}">
+    <div class="field">
+      <label for="flag_reason">Reason for Moderation or Removal Request</label>
+      <input
+        type="text"
+        id="flag_reason"
+        name="reason"
+        required
+        maxlength="400"
+        placeholder="e.g., Item already recovered privately, or description reveals personal details."
+      >
+    </div>
+    <div>
+      <button type="submit" class="btn btn-secondary btn-sm">Submit Moderation Request</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

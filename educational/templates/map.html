@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Campus Map — The Lost &amp; Found Detective{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.5rem;">
+  <h1 style="margin: 0;">Lost &amp; Found Campus Map</h1>
+  <div class="cta-row" style="margin: 0;">
+    <a class="btn btn-sm {{ 'btn-primary' if not selected_type else 'btn-secondary' }}" href="{{ url_for('campus_map_view') }}">All ({{ pins|length }})</a>
+    <a class="btn btn-sm {{ 'btn-danger' if selected_type == 'lost' else 'btn-secondary' }}" href="{{ url_for('campus_map_view', type='lost') }}">&#9650; Lost Only</a>
+    <a class="btn btn-sm {{ 'btn-accent' if selected_type == 'found' else 'btn-secondary' }}" href="{{ url_for('campus_map_view', type='found') }}">&#10003; Found Only</a>
+  </div>
+</div>
+
+<p class="lead">
+  Public campus/venue areas where items were reported lost or found. Exact personal locations and private details are never plotted.
+</p>
+
+<div class="card" style="margin-bottom: 1.5rem;">
+  <div class="badge-row" style="margin-bottom: 0.75rem;">
+    <span class="badge badge-lost">&#9650; Lost Item Location</span>
+    <span class="badge badge-found">&#10003; Found Item Location</span>
+    <span class="badge badge-status">Click any pin to view public report details</span>
+  </div>
+
+  <div class="table-wrap">
+    <svg
+      viewBox="0 0 800 460"
+      role="img"
+      aria-label="Interactive campus map showing lost and found item locations"
+      style="width: 100%; max-width: 960px; height: auto; display: block; margin: 0 auto; border-radius: 12px; border: 1px solid var(--border); background: #f8fafc;"
+    >
+      <!-- Campus pathways & green zones -->
+      <rect x="0" y="0" width="800" height="460" fill="#f1f5f9" />
+      <rect x="30" y="30" width="740" height="400" rx="16" fill="#e2e8f0" opacity="0.45" />
+      <path d="M 120 190 L 395 215 L 540 170 L 645 130" stroke="#cbd5e1" stroke-width="10" fill="none" stroke-linecap="round" />
+      <path d="M 240 175 L 275 330 L 390 325 L 525 255" stroke="#cbd5e1" stroke-width="10" fill="none" stroke-linecap="round" />
+      <path d="M 395 215 L 455 85" stroke="#cbd5e1" stroke-width="8" fill="none" stroke-linecap="round" />
+
+      <!-- Campus Zone Buildings -->
+      {% for zone_name, coords in zone_coords.items() %}
+        <g>
+          <rect
+            x="{{ coords[0] - 54 }}"
+            y="{{ coords[1] - 22 }}"
+            width="108"
+            height="44"
+            rx="10"
+            fill="#ffffff"
+            stroke="#94a3b8"
+            stroke-width="1.5"
+          />
+          <text
+            x="{{ coords[0] }}"
+            y="{{ coords[1] + 4 }}"
+            text-anchor="middle"
+            font-size="11"
+            font-weight="600"
+            fill="#334155"
+          >{{ zone_name }}</text>
+        </g>
+      {% endfor %}
+
+      <!-- Lost & Found Item Pins -->
+      {% for pin in pins %}
+        <a href="{{ url_for('report_detail', report_id=pin.id) }}" aria-label="{{ pin.report_type|upper }}: {{ pin.item_name }} at {{ pin.location }}">
+          <g style="cursor: pointer;">
+            {% if pin.report_type == 'lost' %}
+              <circle cx="{{ pin.x }}" cy="{{ pin.y }}" r="12" fill="#dc2626" stroke="#ffffff" stroke-width="2" />
+              <text x="{{ pin.x }}" y="{{ pin.y + 4 }}" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">&#9650;</text>
+            {% else %}
+              <circle cx="{{ pin.x }}" cy="{{ pin.y }}" r="12" fill="#059669" stroke="#ffffff" stroke-width="2" />
+              <text x="{{ pin.x }}" y="{{ pin.y + 4 }}" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">&#10003;</text>
+            {% endif %}
+            <title>{{ pin.report_code }} ({{ pin.report_type|upper }}): {{ pin.item_name }} — {{ pin.location }}</title>
+          </g>
+        </a>
+      {% endfor %}
+    </svg>
+  </div>
+</div>
+
+<section aria-labelledby="map-list-heading">
+  <h2 id="map-list-heading">Pinned Reports ({{ pins|length }})</h2>
+  <div class="grid-2">
+    {% for pin in pins %}
+      <article class="card">
+        <div class="badge-row">
+          <span class="badge {{ 'badge-lost' if pin.report_type == 'lost' else 'badge-found' }}">
+            {% if pin.report_type == 'lost' %}&#9650; LOST{% else %}&#10003; FOUND{% endif %}
+          </span>
+          <span class="badge badge-status">&#9679; {{ pin.lifecycle_status }}</span>
+          <span style="font-size: 0.84rem; color: var(--text-muted);">{{ pin.report_code }}</span>
+        </div>
+        <h3><a href="{{ url_for('report_detail', report_id=pin.id) }}">{{ pin.item_name }}</a></h3>
+        <div class="meta-list">
+          <span><strong>Area:</strong> {{ pin.location }}</span>
+          <span><strong>Category:</strong> {{ pin.category }}</span>
+          <span><strong>When:</strong> {{ pin.event_at.replace('T', ' ') }}</span>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
+

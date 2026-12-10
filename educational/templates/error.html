@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }} — The Lost &amp; Found Detective{% endblock %}
+
+{% block content %}
+<div class="card form-card">
+  <h1>{{ title }}</h1>
+  <p class="lead">{{ message }}</p>
+  <a class="btn btn-primary" href="{{ url_for('home') }}">Return to Home</a>
+</div>
+{% endblock %}
+

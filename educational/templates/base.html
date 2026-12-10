@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}The Lost &amp; Found Detective{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{{ url_for('home') }}">
+        <img class="brand-logo" src="{{ url_for('static', filename='images/lost-found-detective-logo.png') }}" alt="The Lost &amp; Found Detective home">
+      </a>
+      <button id="nav-toggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+        Menu
+      </button>
+      <nav id="site-nav" class="site-nav" aria-label="Main navigation">
+        <a href="{{ url_for('home') }}" {% if request.endpoint == 'home' %}aria-current="page"{% endif %}>Home</a>
+        <a href="{{ url_for('report_lost') }}" {% if request.endpoint == 'report_lost' %}aria-current="page"{% endif %}>I Lost Something</a>
+        <a href="{{ url_for('report_found') }}" {% if request.endpoint == 'report_found' %}aria-current="page"{% endif %}>I Found Something</a>
+        <a href="{{ url_for('reports_list') }}" {% if request.endpoint in ('reports_list', 'report_detail') %}aria-current="page"{% endif %}>Browse Reports</a>
+        <a href="http://127.0.0.1:5051/">Campus Map</a>
+        <a href="{{ url_for('matches_view') }}" {% if request.endpoint == 'matches_view' %}aria-current="page"{% endif %}>Possible Matches</a>
+        <a href="{{ url_for('moderator_dashboard') }}" {% if request.endpoint == 'moderator_dashboard' %}aria-current="page"{% endif %}>Moderator</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="site-main">
+    <div class="container">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <ul class="flash-list" aria-live="polite">
+            {% for category, msg in messages %}
+              <li class="alert alert-{{ category if category in ('success', 'error', 'info', 'warning') else 'info' }}">{{ msg }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p style="margin: 0;">
+        <strong>The Lost &amp; Found Detective</strong> &mdash; Private verification answers, contact details, and moderator notes are stored server-side and hidden from public listings.
+      </p>
+    </div>
+  </footer>
+
+  <section class="help-chat" aria-label="Lost and Found help chat">
+    <button class="help-chat-toggle" id="help-chat-toggle" type="button" aria-expanded="false" aria-controls="help-chat-panel"><span aria-hidden="true">✦</span> Ask Detective</button>
+    <div class="help-chat-panel" id="help-chat-panel" hidden>
+      <div class="help-chat-heading"><div><strong>Detective Helper</strong><small>Quick answers about lost &amp; found</small></div><button class="help-chat-close" id="help-chat-close" type="button" aria-label="Close help chat">×</button></div>
+      <div class="help-chat-messages" id="help-chat-messages" role="log" aria-live="polite" aria-relevant="additions text"><p class="chat-message chat-bot">Hi! I can help you report an item, check possible matches, or understand safe recovery.</p></div>
+      <div class="help-chat-prompts" aria-label="Suggested questions"><button type="button" data-chat-prompt="How do I report a lost item?">Report lost</button><button type="button" data-chat-prompt="How do I check for a match?">Find a match</button><button type="button" data-chat-prompt="How does ownership verification work?">Verify ownership</button></div>
+      <form class="help-chat-form" id="help-chat-form"><label class="sr-only" for="help-chat-input">Ask a question</label><input id="help-chat-input" name="message" type="text" maxlength="300" placeholder="Ask a question…" autocomplete="off" required><button type="submit" aria-label="Send message">Send</button></form>
+      <p class="chat-disclaimer">Demo helper with preset answers. Don’t share private details here.</p>
+    </div>
+  </section>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
+

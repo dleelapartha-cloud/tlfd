@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Possible Matches — The Lost &amp; Found Detective{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.5rem;">
+  <h1 style="margin: 0;">Possible Matches</h1>
+  <div>
+    {% if show_all %}
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('matches_view') }}">Hide Rejected Matches</a>
+    {% else %}
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('matches_view', show_all='1') }}">Show All (Including Rejected)</a>
+    {% endif %}
+  </div>
+</div>
+
+<p class="lead">
+  Deterministic local comparison of open lost and found reports. <strong>A suggested match is never proof of ownership</strong>—claimants must pass private verification and moderator approval.
+</p>
+
+{% if matches %}
+  <div class="form-grid">
+    {% for m in matches %}
+      <article class="card">
+        <div class="badge-row">
+          <span class="badge badge-{{ m.confidence|lower }}">
+            {% if m.confidence == 'High' %}&#9733;{% elif m.confidence == 'Medium' %}&#9670;{% else %}&#9675;{% endif %}
+            {{ m.confidence }} Confidence ({{ m.score }}/100)
+          </span>
+          {% if m.match_status == 'verified' %}
+            <span class="badge badge-found">&#10003; Ownership Verified by Moderator</span>
+          {% elif m.match_status == 'rejected' %}
+            <span class="badge badge-lost">&#10007; Rejected by Moderator</span>
+          {% else %}
+            <span class="badge badge-status">&#9679; Suggested Match (Unverified)</span>
+          {% endif %}
+        </div>
+
+        <p style="font-weight: 600; margin: 0.4rem 0;">{{ m.explanation }}</p>
+
+        <div class="grid-2" style="margin: 0.85rem 0;">
+          <div class="private-box" style="margin: 0; border-style: solid; border-color: #fca5a5;">
+            <span class="badge badge-lost">&#9650; LOST ({{ m.lost_report.report_code }})</span>
+            <h2 style="font-size: 1.08rem; margin-top: 0.4rem;">
+              <a href="{{ url_for('report_detail', report_id=m.lost_report.id) }}">{{ m.lost_report.item_name }}</a>
+            </h2>
+            <p style="margin: 0.25rem 0;">{{ m.lost_report.description }}</p>
+            <div class="meta-list">
+              <span><strong>Area:</strong> {{ m.lost_report.location }}</span>
+              <span><strong>When:</strong> {{ m.lost_report.event_at.replace('T', ' ') }}</span>
+              <span><strong>Status:</strong> {{ m.lost_report.lifecycle_status }}</span>
+            </div>
+          </div>
+
+          <div class="private-box" style="margin: 0; border-style: solid; border-color: #86efac;">
+            <span class="badge badge-found">&#10003; FOUND ({{ m.found_report.report_code }})</span>
+            <h2 style="font-size: 1.08rem; margin-top: 0.4rem;">
+              <a href="{{ url_for('report_detail', report_id=m.found_report.id) }}">{{ m.found_report.item_name }}</a>
+            </h2>
+            <p style="margin: 0.25rem 0;">{{ m.found_report.description }}</p>
+            <div class="meta-list">
+              <span><strong>Area:</strong> {{ m.found_report.location }}</span>
+              <span><strong>When:</strong> {{ m.found_report.event_at.replace('T', ' ') }}</span>
+              <span><strong>Status:</strong> {{ m.found_report.lifecycle_status }}</span>
+            </div>
+          </div>
+        </div>
+
+        <h3 style="font-size: 0.95rem;">Structured Match Reasons</h3>
+        <ul class="reasons-list">
+          {% for r in m.reasons %}
+            <li><strong>{{ r.factor }}:</strong> {{ r.detail }}</li>
+          {% endfor %}
+        </ul>
+
+        {% if m.match_status == 'suggested' and m.found_report.lifecycle_status not in ('Returned', 'Closed') %}
+          <div class="cta-row">
+            <a class="btn btn-accent btn-sm" href="{{ url_for('verify_ownership', found_report_id=m.found_report.id, match_id=m.id) }}">
+              Start Private Ownership Verification
+            </a>
+          </div>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card">
+    <h2>No Active Suggested Matches</h2>
+    <p>When lost and found reports share plausible item details, time, and location, candidate pairs appear here.</p>
+    <a class="btn btn-primary" href="{{ url_for('reports_list') }}">Browse All Public Reports</a>
+  </div>
+{% endif %}
+{% endblock %}
+
